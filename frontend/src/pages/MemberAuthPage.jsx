@@ -36,7 +36,7 @@ export default function MemberAuthPage() {
   const [reg, setReg] = useState({
     full_name: '', email: '', password: '', phone: '',
     student_no: '', department: '', class_year: '',
-    motivation: '', committees: [], kvkk_consent: false
+    committees: [], kvkk_consent: false
   });
 
   const toggleCommittee = (code) => {
@@ -130,11 +130,6 @@ export default function MemberAuthPage() {
               </div>
               <p className="mf-hint">İdari Kurul görevlerini başkan veya yetkilendirdiği kişi atar.</p>
             </div>
-
-            <label className="mf-field mf-textarea">
-              <textarea placeholder="Neden katılmak istiyorsun? (Motivasyon)" rows={3}
-                value={reg.motivation} onChange={(e) => setReg({ ...reg, motivation: e.target.value })} />
-            </label>
 
             <label className="mf-kvkk">
               <input type="checkbox" checked={reg.kvkk_consent} onChange={(e) => setReg({ ...reg, kvkk_consent: e.target.checked })} />

@@ -8,7 +8,7 @@ import { hashEmailToken, issueEmailToken, sendMemberVerification, sendPasswordRe
 import { memberPhotoUrl } from './memberPhotoController.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const TEXT_LIMITS = { phone: 30, student_no: 50, department: 120, class_year: 20, motivation: 1500 };
+const TEXT_LIMITS = { phone: 30, student_no: 50, department: 120, class_year: 20 };
 const verificationTokenPattern = /^[0-9a-f]{64}$/;
 const passwordRequirements = 'Şifreniz en az 10 karakter ve en fazla 72 bayt olmalıdır.';
 
@@ -61,8 +61,8 @@ export async function registerMember(req, res) {
       if (exists.rowCount) throw Object.assign(new Error('E-posta kayıtlı.'), { code: '23505' });
       const { rows: [member] } = await client.query(
         `INSERT INTO members (full_name, email, password_hash, phone, student_no, department, class_year,
-          motivation, kvkk_consent, kvkk_consent_at, status)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,TRUE,CURRENT_TIMESTAMP,'beklemede') RETURNING id, status`,
+          kvkk_consent, kvkk_consent_at, status)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,TRUE,CURRENT_TIMESTAMP,'beklemede') RETURNING id, status`,
         [name, address, hash, ...details]
       );
       for (const code of new Set(committees)) {
@@ -262,8 +262,7 @@ export async function getMe(req, res) {
 }
 
 export async function updateMe(req, res) {
-  const fields = Object.entries(TEXT_LIMITS).filter(([key]) => key !== 'motivation');
-  const updates = fields.map(([key, limit]) => {
+  const updates = Object.entries(TEXT_LIMITS).map(([key, limit]) => {
     const value = req.body[key];
     if (value == null) return null;
     return typeof value === 'string' && value.trim().length <= limit ? value.trim() : undefined;

@@ -12,7 +12,7 @@ Parolaları, erişim anahtarlarını, bağlantı dizelerini, doğrulama kodları
 - Profil fotoğrafı isteğe bağlıdır. Üye e-posta doğrulamasından sonra fotoğraf ekleyebilir, değiştirebilir veya kaldırabilir. Küçültülen fotoğraf PostgreSQL’de özel olarak saklanır.
 - QR sayfası geçerli kartın ad soyadını, kart numarasını, son geçerlilik tarihini ve doğrulama sonucunu gösterir. Profil fotoğrafı, e-posta, öğrenci numarası ve görev bilgisi bu ekranda yer almaz.
 - İdari Kurul’a üyeyi yalnızca Yönetim Kurulu Başkanı ekler. Başkan ve görev atama yetkisi verdiği kişiler, İdari Kurul’daki üyelere komite görevi atayabilir. Karttaki görev ile yönetim yetkisi ayrı kaydedilir.
-- Öğrenci topluluğunun bütçesi öncelikli kısıttır. Sunucu, e-posta ve alan adı seçiminde önce üniversite imkanlarını ve ücretsiz deneme seçeneklerini değerlendireceğiz.
+- Öğrenci topluluğunun bütçesi öncelikli kısıttır. Okul sunucusu ve kulübe ait alan adı bulunmadığı için ilk deneme ücretsiz barındırma ve sağlayıcının HTTPS adresiyle yapılacak.
 
 ## Senden gereken kararlar
 
@@ -20,7 +20,7 @@ Parolaları, erişim anahtarlarını, bağlantı dizelerini, doğrulama kodları
 
 | Konu | Gerekli bilgi | Yanıt |
 | --- | --- | --- |
-| Kayıt formu | Önerilen ilk sürümde ad soyad ve e-posta zorunlu, bölüm ve komite tercihi isteğe bağlı. Telefon, öğrenci numarası, sınıf veya motivasyon alanlarının kullanılacağı somut bir işlem varsa belirt. | Bekliyor |
+| Kayıt formu | Ad soyad, kişisel e-posta, şifre ve aydınlatma onayı zorunlu. Telefon, öğrenci numarası, bölüm, sınıf ve komite tercihi isteğe bağlı. | Mevcut form esas alındı. Motivasyon alanı kaldırıldı. |
 | Kulüp portalı | Üniversitenin resmi kulüp portalına yönlendiren **Aramıza Katıl** düğmesi ve bu sitedeki dijital kart kaydı ziyaretçiye nasıl açıklansın? | Bekliyor |
 | Kart süresi | Mevcut uygulamada kart bir yıl geçerli. Dönem sonunda mı, oluşturulmasından bir yıl sonra mı yenilensin? Yenilemeyi kim başlatsın? | Bekliyor |
 | İlk başkan | İlk başkan kendi hesabını açıp e-postasını doğrulayabildiğinde buraya **Hesap hazır** yaz. Gerçek hesap bilgisi kurulum sırasında yetkili ortamda kullanılacak. | Bekliyor |
@@ -33,10 +33,10 @@ Parolaları, erişim anahtarlarını, bağlantı dizelerini, doğrulama kodları
 
 | Konu | Gerekli bilgi | Yanıt |
 | --- | --- | --- |
-| Alan adı | İstenen HTTPS adresi. Üniversite alt alan adı veya kulübe ait alan adı kullanılacaksa DNS ayarlarını kimin yapabileceği. | Bekliyor |
-| Sunucu | TOGÜ’nün barındırma sağlayıp sağlayamadığı, varsa kurulum sorumlusu. Dış sağlayıcı seçilecekse tercih edilen hizmet ve kabul edilebilir bütçe. | Bekliyor |
+| Alan adı | Ücretsiz deneme için barındırma sağlayıcısının HTTPS adresi kullanılır. Gerçek adres hizmet oluşturulduğunda belirlenir. | Kulübe ait alan adı yok. |
+| Sunucu | Ücretsiz barındırma adayı seçildikten sonra projenin sahibi ve erişim yetkilerini belirle. | Okul sunucu sağlamıyor. |
 | PostgreSQL | Üniversite PostgreSQL’i, kendi sunucumuzdaki PostgreSQL ya da Supabase gibi yönetilen hizmet tercihi. Yönetilen hizmet seçilmişse organizasyon veya proje adı, bölge ve erişim yetkisi verebilecek kişi. | Bekliyor |
-| E-posta | Kulübün doğrulama ve şifre yenileme e-postalarını göndereceği kurumsal adres, sağlayıcı ve gönderen alan adını doğrulayabilecek kişi. | Bekliyor |
+| E-posta | Kulüp, doğrulama ve şifre yenileme iletileri için kullanacağımız adresi e-posta sağlayıcısında doğrular. | Kulübün `ieeetogu@gmail.com` hesabına erişimi var. Gönderim hizmeti ve teslimat testi bekliyor. |
 | Sahiplik ve yedekler | Alan adı, barındırma, veritabanı ve e-posta hesaplarını hangi kulüp yetkilileri devralacak? Yedeklerin saklanacağı onaylı yer ve erişecek kişiler kim? | Bekliyor |
 
 ### Teknik değerler nereye girilecek?
@@ -51,6 +51,12 @@ Parolaları, erişim anahtarlarını, bağlantı dizelerini, doğrulama kodları
 | `JWT_SECRET` | Canlı ortamın gizli ayarı. Kurulumda oturumları imzalamak için yeni bir anahtar üretilir. |
 
 Veritabanı ve SMTP şifreleri hazır olduğunda yukarıdaki **Yanıt** sütununa yalnızca **Hazır** yaz. Yetkili kişi gizli değerleri doğrudan barındırma paneline girebilir veya gerekli proje erişimini sağlayıcı üzerinden verebilir.
+
+### Ücretsiz deneme yolu
+
+Northflank Sandbox, tek bir ücretsiz denemede uygulama ve PostgreSQL’i birlikte çalıştırmak için aday. Sağlayıcının `code.run` adresi HTTPS sunuyor. PostgreSQL sürümü, ücretsiz kotaya uygunluk ve yedekleme deneme kurulumu sırasında kontrol edilecek. [Northflank ücretsiz planı](https://northflank.com/pricing) · [HTTPS ve servis adresleri](https://northflank.com/docs/v1/application/network/networking-on-northflank)
+
+Brevo, kayıt doğrulaması ve şifre yenileme için değerlendirilecek ücretsiz gönderim seçeneği. Kulüpte yetkili kişi, `ieeetogu@gmail.com` adresini gönderen olarak ekleyip gelen doğrulama kodunu Brevo paneline girebilir. Gmail gibi ortak alan adlarında alıcının gördüğü gönderen adresi Brevo tarafından değiştirilebilir. Gerçek teslimatı deneme ortamında doğrulayacağız. [Brevo gönderen kurulumu](https://help.brevo.com/hc/en-us/articles/208836149-Create-a-new-sender-From-name-and-From-email) · [Ortak alan adlarının davranışı](https://help.brevo.com/hc/en-us/articles/16045394674066-Troubleshooting-Domain-authentication)
 
 ## Denemeden canlı yayına adımlar
 
