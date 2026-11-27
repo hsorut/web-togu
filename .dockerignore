@@ -1,0 +1,12 @@
+.git
+.agents
+.codex
+**/.env
+**/.env.*
+**/node_modules
+**/dist
+**/uploads
+pgdata
+pgdata_dev
+temp_check
+**/*.log
