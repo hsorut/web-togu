@@ -459,34 +459,63 @@ export async function deleteApplicationApi(id) {
   return await res.json();
 }
 
+// Shrinks an image before upload. Banners and team photos rarely need more than 1920 px, and smaller files keep
+// the home page fast on mobile data. PNG keeps transparency (logos, cut-out portraits); other images become JPEG.
+async function shrinkImage(file) {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 20 * 1024 * 1024) {
+    throw new Error('En fazla 20 MB boyutunda bir JPG, PNG veya WebP seçin.');
+  }
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new Error('Bu görsel açılamadı. Başka bir dosya seçin.');
+  }
+  try {
+    const scale = Math.min(1, 1920 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext('2d');
+    const encode = (type) => new Promise(resolve => canvas.toBlob(resolve, type, 0.86));
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    let image = file.type === 'image/png' ? await encode('image/png') : null;
+    if (!image || image.size > 4 * 1024 * 1024) {
+      // JPEG has no transparency: paint white behind the drawn image.
+      context.globalCompositeOperation = 'destination-over';
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      image = await encode('image/jpeg');
+    }
+    if (!image) throw new Error('Görsel hazırlanamadı. Başka bir dosya seçin.');
+    // A small original that needs no resizing is sent as it is.
+    return scale === 1 && file.size <= image.size ? file : image;
+  } finally {
+    bitmap.close();
+  }
+}
+
 export async function uploadImageApi(file) {
-  return new Promise((resolve, reject) => {
+  const image = await shrinkImage(file);
+  const dataUrl = await new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = async () => {
-      try {
-        const base64Data = reader.result;
-        const res = await fetch(`${BASE_URL}/upload`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            image: base64Data,
-            filename: file.name
-          })
-        });
-        const data = await res.json();
-        if (data && data.success && data.url) {
-          resolve(data.url);
-        } else {
-          resolve(base64Data);
-        }
-      } catch (err) {
-        console.warn('Görsel sunucuya yüklenirken hata oluştu, yerel base64 doğrudan kullanılacak:', err);
-        resolve(reader.result);
-      }
-    };
-    reader.onerror = (err) => reject(err);
-    reader.readAsDataURL(file);
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('Görsel okunamadı. Başka bir dosya seçin.'));
+    reader.readAsDataURL(image);
   });
+  let data;
+  try {
+    const res = await fetch(`${BASE_URL}/upload`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image: dataUrl }),
+    });
+    data = await res.json();
+  } catch {
+    throw new Error('Sunucuya ulaşılamadı. Lütfen tekrar deneyin.');
+  }
+  if (!data?.success || !data.url) throw new Error(data?.message || 'Görsel yüklenemedi. Lütfen tekrar deneyin.');
+  return data.url;
 }
 
 /* ============================================================
@@ -521,6 +550,12 @@ export const resendMemberVerificationApi = () => memberRequest('/members/resend-
 export const saveMemberPhotoApi = (photo) => memberRequest('/members/me/photo', 'PUT', photo);
 export const removeMemberPhotoApi = () => memberRequest('/members/me/photo', 'DELETE');
 export const verifyMembershipApi = (token) => memberRequest('/verify/' + encodeURIComponent(token));
+
+export const fetchMemberBenefitsApi = () => memberRequest('/members/benefits');
+export const fetchManagedBenefitsApi = () => memberRequest('/admin/benefits');
+export const saveBenefitApi = (id, data) => id
+  ? memberRequest(`/admin/benefits/${id}`, 'PUT', data)
+  : memberRequest('/admin/benefits', 'POST', data);
 
 export const fetchMembersApi = (status) => memberRequest('/members?status=' + encodeURIComponent(status));
 export const approveMemberApi = (id) => memberRequest('/members/' + id + '/approve', 'PUT', {});

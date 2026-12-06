@@ -1,114 +1,59 @@
-import path from 'path';
-import fs from 'fs';
-import { fileURLToPath } from 'url';
+import { query } from '../config/db.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+// Site images (events, projects, team, banners) are stored in PostgreSQL instead of the container file system.
+// The hosting platform replaces containers on every deploy, so files written to disk would be lost, and keeping
+// them in the database puts them in the same backup as the rest of the site.
+const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
+const IMAGE_ID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
-// Uploads directory: checks both public/uploads (in Docker/dist) and local uploads
-const targetUploadsDir = path.resolve(__dirname, '../public/uploads');
-const fallbackUploadsDir = path.resolve(__dirname, '../../uploads');
+// The declared type is not trusted: the stored type comes from the file signature.
+function detectImageType(buffer) {
+  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return 'image/jpeg';
+  if (buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
+    return 'image/png';
+  }
+  if (buffer.length >= 12 && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP') {
+    return 'image/webp';
+  }
+  return null;
+}
 
-for (const dir of [targetUploadsDir, fallbackUploadsDir]) {
-  if (!fs.existsSync(dir)) {
-    try {
-      fs.mkdirSync(dir, { recursive: true });
-    } catch {
-      // ignore
-    }
+export async function uploadImage(req, res) {
+  const { image } = req.body ?? {};
+  const match = typeof image === 'string' && image.match(/^data:image\/[a-z.+-]+;base64,([A-Za-z0-9+/]+={0,2})$/i);
+  if (!match) {
+    return res.status(400).json({ success: false, message: 'Yalnızca JPG, PNG veya WebP biçiminde bir görsel yükleyin.' });
+  }
+
+  const buffer = Buffer.from(match[1], 'base64');
+  if (buffer.length > MAX_FILE_SIZE_BYTES) {
+    return res.status(400).json({ success: false, message: 'Görsel en fazla 5 MB olabilir.' });
+  }
+  const mimeType = detectImageType(buffer);
+  if (!mimeType) {
+    return res.status(400).json({ success: false, message: 'Yalnızca JPG, PNG veya WebP biçiminde bir görsel yükleyin.' });
+  }
+
+  try {
+    const { rows: [saved] } = await query(
+      'INSERT INTO site_images (mime_type, data) VALUES ($1, $2) RETURNING id', [mimeType, buffer]
+    );
+    return res.status(201).json({ success: true, url: `/api/images/${saved.id}`, message: 'Görsel yüklendi.' });
+  } catch (error) {
+    console.error('[uploadImage]', error.code);
+    return res.status(500).json({ success: false, message: 'Görsel kaydedilemedi. Lütfen tekrar deneyin.' });
   }
 }
 
-// Strict whitelist for allowed image MIME types and safe extension mappings
-const ALLOWED_MIME_TYPES = {
-  'image/jpeg': 'jpg',
-  'image/jpg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp'
-};
-
-const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
-
-export async function uploadImage(req, res) {
+export async function getSiteImage(req, res, next) {
+  if (!IMAGE_ID.test(req.params.imageId)) return res.status(404).end();
   try {
-    const { image, filename } = req.body;
-
-    if (!image || typeof image !== 'string') {
-      return res.status(400).json({ success: false, message: 'Resim verisi bulunamadı.' });
-    }
-
-    // Match base64 data URL: data:image/png;base64,iVBORw0KGgo...
-    const matches = image.match(/^data:([A-Za-z0-9\/\-+.]+);base64,(.+)$/);
-    let buffer;
-    let ext = 'jpg';
-
-    if (matches && matches.length === 3) {
-      const mimeType = matches[1].toLowerCase();
-      
-      // Strict MIME validation against executable or script files (Stored XSS prevention)
-      if (!ALLOWED_MIME_TYPES[mimeType]) {
-        return res.status(400).json({
-          success: false,
-          message: 'Geçersiz dosya türü! Güvenlik nedeniyle yalnızca JPG, PNG veya WEBP formatındaki resimler yüklenebilir.'
-        });
-      }
-
-      ext = ALLOWED_MIME_TYPES[mimeType];
-      buffer = Buffer.from(matches[2], 'base64');
-    } else {
-      return res.status(400).json({
-        success: false,
-        message: 'Geçersiz resim kodlaması. Lütfen geçerli bir base64 görsel verisi gönderiniz.'
-      });
-    }
-
-    // File size validation (Max 5 MB)
-    if (buffer.length > MAX_FILE_SIZE_BYTES) {
-      return res.status(400).json({
-        success: false,
-        message: 'Yüklenen görsel boyutu çok yüksek. Maksimum izin verilen boyut: 5 MB.'
-      });
-    }
-
-    // Generate safe unique filename
-    const uniqueFilename = `member_${Date.now()}_${Math.round(Math.random() * 1e5)}.${ext}`;
-
-    // Write to target upload directory
-    let saved = false;
-    for (const dir of [targetUploadsDir, fallbackUploadsDir]) {
-      try {
-        if (fs.existsSync(dir)) {
-          await fs.promises.writeFile(path.join(dir, uniqueFilename), buffer);
-          saved = true;
-        }
-      } catch (writeErr) {
-        console.warn(`[UPLOAD] Error writing to ${dir}:`, writeErr.message);
-      }
-    }
-
-    if (!saved) {
-      // Ensure target dir is created if somehow absent
-      try {
-        fs.mkdirSync(targetUploadsDir, { recursive: true });
-        await fs.promises.writeFile(path.join(targetUploadsDir, uniqueFilename), buffer);
-      } catch (err) {
-        return res.status(500).json({ success: false, message: 'Görsel sunucuya kaydedilemedi.' });
-      }
-    }
-
-    const publicUrl = `/uploads/${uniqueFilename}`;
-
-    return res.status(201).json({
-      success: true,
-      url: publicUrl,
-      filename: uniqueFilename,
-      message: 'Görsel başarıyla yüklendi.'
-    });
+    const { rows: [image] } = await query('SELECT mime_type, data FROM site_images WHERE id = $1', [req.params.imageId]);
+    if (!image) return res.status(404).end();
+    // Each upload gets a new id, so the bytes behind an address never change.
+    res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    return res.type(image.mime_type).send(image.data);
   } catch (error) {
-    console.error('[UPLOAD ERROR]', error);
-    return res.status(500).json({
-      success: false,
-      message: 'Görsel yüklenirken bir sunucu hatası meydana geldi.'
-    });
+    return next(error);
   }
 }

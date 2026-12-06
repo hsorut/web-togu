@@ -5,6 +5,7 @@ import CommitteeWheel from '../components/CommitteeWheel';
 import EventsSection from '../components/EventsSection';
 import ProjectsSection from '../components/ProjectsSection';
 import TeamSection from '../components/TeamSection';
+import BenefitsAdmin from '../components/BenefitsAdmin';
 import { 
   AddEventModal, 
   EditEventModal,
@@ -283,6 +284,7 @@ export default function AdminPage({
             </div>
 
             <div className="admin-top-bar-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+              <a className="member-dash-print" href="#anlasmali-yerler">Anlaşmalı Yerler</a>
               <button 
                 onClick={() => document.getElementById('etkinlikler')?.scrollIntoView({ behavior: 'smooth' })}
                 style={{
@@ -386,6 +388,8 @@ export default function AdminPage({
           </div>
         </div>
       )}
+
+      <BenefitsAdmin />
 
       {/* 3. Main Site Layout (Identical Design) */}
       <BannerSlider 

@@ -171,7 +171,7 @@ export function EditEventModal({ isOpen, onClose, event = null, committees = [],
       setFormData(prev => ({ ...prev, image_url: url }));
     } catch (err) {
       console.error('Fotoğraf yükleme hatası:', err);
-      alert('Fotoğraf yüklenemedi. Lütfen tekrar deneyiniz.');
+      alert(err.message || 'Fotoğraf yüklenemedi. Lütfen tekrar deneyiniz.');
     } finally {
       setUploading(false);
     }
@@ -475,7 +475,7 @@ export function EditProjectModal({ isOpen, onClose, project = null, committees =
       setFormData(prev => ({ ...prev, image_url: url }));
     } catch (err) {
       console.error('Fotoğraf yükleme hatası:', err);
-      alert('Fotoğraf yüklenemedi. Lütfen tekrar deneyiniz.');
+      alert(err.message || 'Fotoğraf yüklenemedi. Lütfen tekrar deneyiniz.');
     } finally {
       setUploading(false);
     }
@@ -645,7 +645,7 @@ export function AddTeamModal({ isOpen, onClose, onSave, presetCommittee = null }
       setFormData(prev => ({ ...prev, image_url: url }));
     } catch (err) {
       console.error('Fotoğraf yükleme hatası:', err);
-      alert('Fotoğraf yüklenemedi. Lütfen tekrar deneyiniz.');
+      alert(err.message || 'Fotoğraf yüklenemedi. Lütfen tekrar deneyiniz.');
     } finally {
       setUploading(false);
     }
@@ -896,7 +896,7 @@ export function EditTeamModal({ isOpen, onClose, member = null, onSave }) {
       setFormData(prev => ({ ...prev, image_url: url }));
     } catch (err) {
       console.error('Fotoğraf yükleme hatası:', err);
-      alert('Fotoğraf yüklenemedi. Lütfen tekrar deneyiniz.');
+      alert(err.message || 'Fotoğraf yüklenemedi. Lütfen tekrar deneyiniz.');
     } finally {
       setUploading(false);
     }
@@ -1363,7 +1363,7 @@ export function EditSlideModal({ isOpen, onClose, slide = null, onSave }) {
       setFormData(prev => ({ ...prev, image_url: url }));
     } catch (err) {
       console.error('Fotoğraf yükleme hatası:', err);
-      alert('Fotoğraf yüklenemedi. Lütfen tekrar deneyiniz.');
+      alert(err.message || 'Fotoğraf yüklenemedi. Lütfen tekrar deneyiniz.');
     } finally {
       setUploading(false);
     }
@@ -1510,7 +1510,7 @@ export function EditCommitteeModal({ isOpen, onClose, committee = null, onSave }
       setFormData(prev => ({ ...prev, image_url: url }));
     } catch (err) {
       console.error('Fotoğraf yükleme hatası:', err);
-      alert('Fotoğraf yüklenemedi. Lütfen tekrar deneyiniz.');
+      alert(err.message || 'Fotoğraf yüklenemedi. Lütfen tekrar deneyiniz.');
     } finally {
       setUploading(false);
     }

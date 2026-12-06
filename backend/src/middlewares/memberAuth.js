@@ -24,7 +24,15 @@ export function clearMemberSession(req, res) {
   res.clearCookie(SESSION_COOKIE, SESSION_OPTIONS).json({ success: true });
 }
 
-export async function requireMemberAuth(req, res, next) {
+export function requireMemberAuth(req, res, next) {
+  return loadMemberSession(req, res, next, true);
+}
+
+export function optionalMemberAuth(req, res, next) {
+  return loadMemberSession(req, res, next, false);
+}
+
+async function loadMemberSession(req, res, next, required) {
   res.set('Cache-Control', 'no-store');
   const token = req.headers.cookie?.split(';').map(cookie => cookie.trim())
     .find(cookie => cookie.startsWith(SESSION_COOKIE + '='))?.slice(SESSION_COOKIE.length + 1);
@@ -37,6 +45,7 @@ export async function requireMemberAuth(req, res, next) {
     version = session.version ?? 0;
     if (!Number.isSafeInteger(id) || id < 1) throw new Error('Invalid subject');
   } catch {
+    if (!required) return next();
     return res.status(401).json({ success: false, message: 'Lütfen üye girişi yapınız.' });
   }
 
@@ -48,6 +57,7 @@ export async function requireMemberAuth(req, res, next) {
     );
     if (!member || member.session_version !== version) {
       res.clearCookie(SESSION_COOKIE, SESSION_OPTIONS);
+      if (!required) return next();
       return res.status(401).json({ success: false, message: 'Üye oturumu bulunamadı.' });
     }
     req.member = member;

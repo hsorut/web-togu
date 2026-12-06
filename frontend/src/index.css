@@ -2438,7 +2438,7 @@ body.light-theme .floating-back-to-top-btn:hover {
 
 /* ---------- Giriş / Kayıt sayfası ---------- */
 .member-auth-page {
-  min-height: calc(100vh - 140px);
+  min-height: 100vh;
   display: flex; align-items: flex-start; justify-content: center;
   padding: 3rem 1rem 4rem;
   background:
@@ -2500,7 +2500,7 @@ body.light-theme .floating-back-to-top-btn:hover {
   isolation: isolate;
 }
 .ieee-card__glow { position: absolute; width: 260px; height: 260px; right: -80px; top: -90px; background: radial-gradient(circle, rgba(0,163,224,0.55), transparent 65%); z-index: -1; }
-.ieee-card__top { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.15rem 0.5rem; }
+.ieee-card__top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 1rem 1.15rem 0.5rem; }
 .ieee-card__brand { display: flex; align-items: center; gap: 0.6rem; }
 .ieee-card__brand-text { display: flex; flex-direction: column; line-height: 1.15; }
 .ieee-card__title { font-family: var(--font-heading); font-weight: 800; font-size: 1.1rem; letter-spacing: 0.02em; }
@@ -2512,43 +2512,44 @@ body.light-theme .floating-back-to-top-btn:hover {
 .ieee-card__photo img { width: 100%; height: 100%; object-fit: cover; }
 .ieee-card__photo-ph { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 800; color: rgba(255,255,255,0.7); }
 .ieee-card__info { flex: 1; min-width: 0; }
-.ieee-card__name { font-family: var(--font-heading); font-size: 1.15rem; font-weight: 800; }
-.ieee-card__role { font-size: 0.78rem; color: #9Fc3DB; margin-bottom: 0.4rem; }
+.ieee-card__name { font-family: var(--font-heading); font-size: 1.15rem; font-weight: 800; overflow-wrap: anywhere; }
+.ieee-card__role { font-size: 0.78rem; color: #9Fc3DB; margin-bottom: 0.4rem; overflow-wrap: anywhere; }
 .ieee-card__chips { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-bottom: 0.45rem; }
 .ieee-card__chip { font-size: 0.62rem; font-weight: 700; padding: 0.15rem 0.45rem; border-radius: var(--radius-full); background: rgba(255,255,255,0.14); }
-.ieee-card__meta { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem 0.75rem; }
-.ieee-card__meta > div { display: flex; flex-direction: column; }
+.ieee-card__meta { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.3rem 0.75rem; }
+.ieee-card__meta > div { display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.ieee-card__meta > div:first-child { grid-column: 1 / -1; }
 .ieee-card__meta span { font-size: 0.58rem; text-transform: uppercase; letter-spacing: 0.05em; color: #7FA9C6; }
 .ieee-card__meta strong { font-size: 0.78rem; font-weight: 700; }
-.ieee-card__qr { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; }
-.ieee-card__qr img { width: 72px; height: 72px; border-radius: 8px; background: #fff; padding: 3px; }
+.ieee-card__qr { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; gap: 0.2rem; }
+.ieee-card__qr img { width: 86px; height: 86px; border-radius: 8px; background: #fff; padding: 3px; image-rendering: pixelated; }
 .ieee-card__qr span { font-size: 0.6rem; color: #9Fc3DB; }
 .ieee-card__footer { display: flex; align-items: center; justify-content: space-between; padding: 0.55rem 1.15rem; background: rgba(0,0,0,0.25); font-size: 0.64rem; color: #9Fc3DB; }
 .ieee-card__footer-tag { font-weight: 800; letter-spacing: 0.1em; color: #EAF2F8; }
 
 /* ---------- Üye paneli ---------- */
-.member-dash { max-width: 1100px; margin: 0 auto; padding: 2.5rem 1rem 4rem; }
+.member-dash { width: min(100%, 1100px); margin: 0 auto; padding: 2rem 1rem 4rem; }
 .member-dash-loading { text-align: center; padding: 4rem; color: var(--text-muted); }
-.member-dash-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem; }
-.member-dash-head h1 { font-family: var(--font-heading); font-size: 1.8rem; color: var(--text-main); }
-.member-dash-head p { color: var(--text-muted); }
-.member-dash-management { margin-bottom: 1.75rem; padding: 1rem 1.25rem; border: 1px solid var(--card-border); border-radius: var(--radius-md); background: var(--card-bg); }
+.member-dash-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; margin-bottom: 1.5rem; }
+.member-dash-title { margin-bottom: 1.25rem; font-family: var(--font-heading); font-size: 1.8rem; color: var(--text-main); }
+.member-dash-management { margin-top: 2rem; padding: 1rem 1.25rem; border: 1px solid var(--card-border); border-radius: var(--radius-md); background: var(--card-bg); }
 .member-dash-management h2 { margin-bottom: .65rem; font-size: 1rem; }
 .member-dash-management > div { display: flex; flex-wrap: wrap; gap: .65rem; }
 .member-dash-notice { padding: .75rem 1rem; color: var(--text-main); }
 .member-card-unavailable { width: 100%; }
 .member-card-unavailable p { margin-bottom: 1rem; color: var(--text-muted); }
 .member-email-panel-link { margin-top: 1rem; }
+.member-auth-home { display: inline-block; margin-top: 1.25rem; }
 .member-recovery-link { color: var(--ieee-cyan); text-decoration: underline; text-underline-offset: .2em; font-size: .86rem; }
 .member-recovery-links { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; margin-top: 1rem; }
 .member-photo-settings p { margin: .6rem 0; color: var(--text-muted); font-size: .86rem; }
 .member-photo-picker { display: block; margin: .6rem 0; font-size: .84rem; font-weight: 600; }
 .member-photo-picker input { display: block; max-width: 100%; margin-top: .4rem; color: var(--text-muted); font: inherit; }
 .member-photo-picker input::file-selector-button { margin-right: .5rem; padding: .35rem .6rem; color: var(--text-main); background: var(--bg-tertiary); border: 1px solid var(--card-border); border-radius: var(--radius-sm); cursor: pointer; }
-.member-dash-logout { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.6rem 1rem; border-radius: var(--radius-sm); border: 1px solid rgba(239,68,68,0.4); background: rgba(239,68,68,0.12); color: #F87171; font-weight: 700; cursor: pointer; }
-.member-dash-grid { display: grid; grid-template-columns: minmax(0, 460px) 1fr; gap: 2rem; align-items: start; }
+.member-dash-logout { display: inline-flex; align-items: center; gap: 0.4rem; font-family: inherit; font-size: .9rem; padding: 0.6rem 1rem; border-radius: var(--radius-sm); border: 1px solid rgba(239,68,68,0.4); background: rgba(239,68,68,0.12); color: #F87171; font-weight: 700; cursor: pointer; }
+.member-dash-grid { display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 1fr); gap: 2rem; align-items: start; }
 .member-dash-card-col { display: flex; flex-direction: column; gap: 1rem; align-items: center; }
-.member-dash-print { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.7rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--card-border); background: var(--bg-tertiary); color: var(--text-main); font-weight: 700; cursor: pointer; transition: var(--transition); }
+.member-dash-print { display: inline-flex; align-items: center; gap: 0.5rem; font-family: inherit; font-size: .9rem; padding: 0.7rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--card-border); background: var(--bg-tertiary); color: var(--text-main); font-weight: 700; cursor: pointer; transition: var(--transition); }
 .member-dash-print:hover { border-color: var(--ieee-cyan); color: var(--ieee-cyan); }
 .member-dash-side { display: flex; flex-direction: column; gap: 1.1rem; }
 .member-dash-box { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-md); padding: 1.25rem; }
@@ -2564,8 +2565,31 @@ body.light-theme .floating-back-to-top-btn:hover {
 .title-badge { font-size: 0.7rem; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: var(--radius-full); background: var(--bg-tertiary); color: var(--text-muted); }
 .title-badge.lead { background: rgba(255,163,0,0.18); color: var(--ieee-gold); }
 .member-dash-empty { color: var(--text-dim); font-size: 0.85rem; }
-.member-dash-box--gift { background: linear-gradient(135deg, rgba(0,98,155,0.14), rgba(0,163,224,0.1)); }
-.member-dash-box--gift p { color: var(--text-muted); font-size: 0.86rem; }
+.member-dash-primary { display: flex; flex-direction: column; gap: 2rem; min-width: 0; }
+.member-benefits h2 { display: flex; align-items: center; gap: .6rem; margin-bottom: 1rem; font-size: 1.35rem; }
+.member-benefits h2 svg { color: var(--ieee-cyan); }
+.member-benefits-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 1rem; list-style: none; }
+.benefit-card { overflow-wrap: anywhere; }
+.benefit-card-business { display: flex; align-items: flex-start; gap: .8rem; }
+.benefit-logo { width: 56px; height: 56px; flex-shrink: 0; padding: .25rem; border-radius: var(--radius-sm); background: #fff; object-fit: contain; }
+.benefit-card h3 { margin-bottom: .2rem; }
+.benefit-card-business p, .benefit-terms { color: var(--text-muted); font-size: .875rem; }
+.benefit-offer { margin-top: .9rem; font-weight: 800; color: var(--text-main); }
+.benefit-terms { margin-top: .4rem; }
+.benefit-admin { padding-block: 2rem; scroll-margin-top: 5.5rem; }
+.benefit-admin-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem; margin-bottom: 1rem; }
+.benefit-admin-form { margin-block: 1rem; max-width: 38rem; }
+.benefit-admin-form fieldset { border: 0; min-width: 0; display: grid; gap: .85rem; }
+.benefit-admin-form label { display: grid; gap: .25rem; font-size: .9rem; }
+.benefit-admin-form fieldset, .benefit-admin-form label { grid-template-columns: minmax(0, 1fr); }
+.benefit-admin-form textarea { resize: vertical; }
+.benefit-admin-hint { margin-top: -.4rem; color: var(--text-muted); font-size: .82rem; }
+.benefit-admin-form .benefit-publish { display: flex; align-items: center; gap: .5rem; }
+.benefit-admin-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.benefit-admin-list { display: grid; gap: .6rem; list-style: none; }
+.benefit-admin-list li { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; overflow-wrap: anywhere; }
+.benefit-admin-list li > div { flex: 1 1 10rem; min-width: 0; }
+.benefit-admin-list p { color: var(--text-muted); font-size: .85rem; }
 
 /* ---------- Doğrulama sayfası ---------- */
 .verify-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem 1rem; background: radial-gradient(900px 500px at 50% 0%, rgba(0,98,155,0.25), transparent 70%), var(--bg-primary); }
@@ -2603,6 +2627,7 @@ body.light-theme .floating-back-to-top-btn:hover {
 .ma-tabs button { padding: 0.45rem 0.95rem; border-radius: var(--radius-full); border: 1px solid var(--card-border); background: var(--bg-tertiary); color: var(--text-muted); font-weight: 700; font-size: 0.82rem; cursor: pointer; }
 .ma-tabs button.active { background: var(--ieee-blue); color: #fff; border-color: var(--ieee-blue); }
 .ma-refresh { margin-left: auto; }
+.ma-search { display: grid; gap: .35rem; padding: .85rem 1.5rem 0; }
 .ma-body { overflow-y: auto; padding: 1rem 1.5rem; display: flex; flex-direction: column; gap: 0.85rem; }
 .ma-empty { text-align: center; color: var(--text-dim); padding: 2rem; }
 .ma-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 0.9rem; border: 1px solid var(--card-border); border-radius: var(--radius-md); background: var(--card-bg); flex-wrap: wrap; }
@@ -2643,14 +2668,30 @@ body.light-theme .floating-back-to-top-btn:hover {
 
 /* ---------- Responsive ---------- */
 @media (max-width: 860px) {
-  .member-dash-grid { grid-template-columns: 1fr; }
+  .member-dash-grid { grid-template-columns: minmax(0, 1fr); }
   .mf-grid, .mf-committee-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 480px) {
+  .member-dash { padding-inline: .75rem; }
+  .ieee-card__top, .ieee-card__body, .ieee-card__footer { padding-inline: .75rem; }
+  .ieee-card__body { gap: .6rem; }
+  .ieee-card__photo { width: 54px; height: 65px; }
+  .ieee-card__name { font-size: 1rem; }
+  .ieee-card__brand { gap: .35rem; }
+  .ieee-card__title { font-size: .95rem; }
+  .ieee-card__qr img { width: 78px; height: 78px; }
+  .ieee-card__footer { gap: .5rem; }
 }
 
 /* ---------- Kart yazdırma ---------- */
 @media print {
-  body * { visibility: hidden !important; }
-  #print-card, #print-card * { visibility: visible !important; }
-  #print-card { position: absolute; left: 0; top: 0; width: 100%; display: flex; justify-content: center; padding-top: 2rem; }
-  .member-dash-print { display: none !important; }
+  body:has(#print-card) { background: white; transition: none; }
+  .member-dash:has(#print-card) { width: 100%; padding: 1rem 0; }
+  .member-dash:has(#print-card) > :not(.member-dash-grid),
+  .member-dash-grid:has(#print-card) > :not(.member-dash-primary),
+  .member-dash-primary:has(#print-card) > :not(#print-card),
+  #print-card > :not(.ieee-card) { display: none !important; }
+  .member-dash-grid:has(#print-card) { display: block; }
+  #print-card .ieee-card { print-color-adjust: exact; -webkit-print-color-adjust: exact; box-shadow: none; break-inside: avoid; }
 }

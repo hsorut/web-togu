@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { LogOut, Printer, ShieldCheck, Clock, Gift, MailCheck, Users } from 'lucide-react';
+import { ArrowLeft, LogOut, Printer, ShieldCheck, Clock, MailCheck, Users } from 'lucide-react';
 import MembershipCard from '../components/MembershipCard';
 import MemberAdminPanel from '../components/MemberAdminPanel';
 import MemberPhotoSettings from '../components/MemberPhotoSettings';
+import MemberBenefits from '../components/MemberBenefits';
 import { fetchMyProfileApi, memberLogout, resendMemberVerificationApi } from '../services/api';
 import { useMemberSession } from '../MemberSession';
 
@@ -60,49 +61,36 @@ export default function MemberDashboardPage({ committees = [] }) {
   const canManageMembers = permissions.includes('review_members') || permissions.includes('assign_positions');
 
   return (
-    <div className="member-dash">
-      <div className="member-dash-head">
-        <div>
-          <h1>Hoş geldin, {member.full_name?.split(' ')[0]} 👋</h1>
-          <p>IEEE TOGÜ Öğrenci Kolu dijital üye paneliniz</p>
-        </div>
-        <button className="member-dash-logout" onClick={handleLogout}><LogOut size={16} /> Çıkış Yap</button>
-      </div>
+    <main className="member-dash">
+      <nav className="member-dash-head" aria-label="Üye paneli işlemleri">
+        <Link className="member-dash-print" to="/"><ArrowLeft size={16} /> Ana siteye dön</Link>
+        <button className="member-dash-logout" onClick={handleLogout}><LogOut size={16} /> Çıkış yap</button>
+      </nav>
+      <h1 className="member-dash-title">Üye panelim</h1>
 
       {notice && <p className="member-dash-notice" role="status">{notice}</p>}
-      {(canManageMembers || permissions.includes('manage_content')) && (
-        <div className="member-dash-management" aria-label="Yönetim">
-          <h2>Yönetim</h2>
-          <div>
-            {canManageMembers && (
-              <button type="button" className="member-dash-print" onClick={() => setMembersOpen(true)}>
-                <Users size={16} /> Üye ve görev yönetimi
-              </button>
-            )}
-            {permissions.includes('manage_content') && <Link className="member-dash-print" to="/admin">Site içeriklerini düzenle</Link>}
-          </div>
-        </div>
-      )}
       <div className="member-dash-grid">
-        {/* Dijital kart */}
-        <section className="member-dash-card-col" id="print-card">
-          {cardActive ? <>
-            <MembershipCard member={member} />
-            <button className="member-dash-print" onClick={() => window.print()}>
-              <Printer size={16} /> Kartı Yazdır / PDF Kaydet
-            </button>
-          </> : (
-            <div className="member-dash-box member-card-unavailable">
-              <h3><MailCheck size={21} /> {statusLabel}</h3>
-              <p>{awaitingEmail ? 'Gelen kutundaki bağlantıyı aç. E-postanı doğruladığında kartın ve QR kodun hemen oluşturulur.' : 'Dijital kartın şu anda geçerli değil. Bilgi için öğrenci kolu yönetimine ulaşabilirsin.'}</p>
-              {awaitingEmail && (
-                <button type="button" className="member-dash-print" onClick={resend} disabled={sending}>
-                  {sending ? 'Gönderiliyor…' : 'Doğrulama bağlantısını tekrar gönder'}
-                </button>
-              )}
-            </div>
-          )}
-        </section>
+        <div className="member-dash-primary">
+          <section className="member-dash-card-col" id={cardActive ? 'print-card' : undefined}>
+            {cardActive ? <>
+              <MembershipCard member={member} />
+              <button className="member-dash-print" onClick={() => window.print()}>
+                <Printer size={16} /> Kartı Yazdır / PDF Kaydet
+              </button>
+            </> : (
+              <div className="member-dash-box member-card-unavailable">
+                <h3><MailCheck size={21} /> {statusLabel}</h3>
+                <p>{awaitingEmail ? 'Gelen kutundaki bağlantıyı aç. E-postanı doğruladığında kartın ve QR kodun hemen oluşturulur.' : 'Dijital kartın şu anda geçerli değil. Bilgi için öğrenci kolu yönetimine ulaşabilirsin.'}</p>
+                {awaitingEmail && (
+                  <button type="button" className="member-dash-print" onClick={resend} disabled={sending}>
+                    {sending ? 'Gönderiliyor…' : 'Doğrulama bağlantısını tekrar gönder'}
+                  </button>
+                )}
+              </div>
+            )}
+          </section>
+          {cardActive && member.email_verified_at && <MemberBenefits />}
+        </div>
 
         {/* Bilgiler */}
         <section className="member-dash-side">
@@ -135,16 +123,24 @@ export default function MemberDashboardPage({ committees = [] }) {
             <MemberPhotoSettings imageUrl={member.image_url}
               onChange={image_url => setMember(previous => ({ ...previous, image_url }))} />
           )}
-
-          {cardActive && <div className="member-dash-box member-dash-box--gift">
-            <h3><Gift size={18} /> Üye Avantajları</h3>
-            <p>Kartındaki QR kodu anlaşmalı mekânlarda okutarak IEEE TOGÜ öğrenci indirimlerinden yararlanabilirsin.</p>
-          </div>}
         </section>
       </div>
+      {(canManageMembers || permissions.includes('manage_content')) && (
+        <section className="member-dash-management" aria-labelledby="management-title">
+          <h2 id="management-title">Yönetim</h2>
+          <div>
+            {canManageMembers && (
+              <button type="button" className="member-dash-print" onClick={() => setMembersOpen(true)}>
+                <Users size={16} /> Üye ve görev yönetimi
+              </button>
+            )}
+            {permissions.includes('manage_content') && <Link className="member-dash-print" to="/admin">Site içeriklerini düzenle</Link>}
+          </div>
+        </section>
+      )}
       {canManageMembers && membersOpen && (
         <MemberAdminPanel committees={committees} onClose={() => setMembersOpen(false)} access={session} />
       )}
-    </div>
+    </main>
   );
 }

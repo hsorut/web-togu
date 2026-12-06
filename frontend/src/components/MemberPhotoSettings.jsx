@@ -1,33 +1,7 @@
 import React, { useState } from 'react';
 import { Camera } from 'lucide-react';
 import { saveMemberPhotoApi, removeMemberPhotoApi } from '../services/api';
-
-async function preparePhoto(file) {
-  const accepted = ['image/jpeg', 'image/png', 'image/webp'];
-  if (!accepted.includes(file.type) || file.size > 8 * 1024 * 1024) {
-    throw new Error('En fazla 8 MB boyutunda bir JPG, PNG veya WebP seç.');
-  }
-
-  let bitmap;
-  try {
-    bitmap = await createImageBitmap(file);
-    const canvas = document.createElement('canvas');
-    canvas.width = 160;
-    canvas.height = 192;
-    const context = canvas.getContext('2d', { alpha: false });
-    const scale = Math.max(canvas.width / bitmap.width, canvas.height / bitmap.height);
-    const width = bitmap.width * scale;
-    const height = bitmap.height * scale;
-    context.drawImage(bitmap, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
-    const photo = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-    if (photo) return photo;
-  } catch {
-    throw new Error('Bu fotoğraf açılamadı. Başka bir fotoğraf seç.');
-  } finally {
-    bitmap?.close();
-  }
-  throw new Error('Fotoğraf hazırlanamadı.');
-}
+import { IMAGE_TYPES, prepareImage } from '../services/prepareImage';
 
 export default function MemberPhotoSettings({ imageUrl, onChange }) {
   const [busy, setBusy] = useState(false);
@@ -40,7 +14,7 @@ export default function MemberPhotoSettings({ imageUrl, onChange }) {
     setBusy(true);
     setMessage('');
     try {
-      const photo = await preparePhoto(file);
+      const photo = await prepareImage(file, { width: 160, height: 192, crop: true });
       const result = await saveMemberPhotoApi(photo);
       if (result.success) {
         onChange(result.data.image_url);
@@ -67,7 +41,7 @@ export default function MemberPhotoSettings({ imageUrl, onChange }) {
       <p>İstersen dijital kartına fotoğraf ekleyebilirsin. Fotoğrafın herkese açık QR ekranında gösterilmez.</p>
       <label className="member-photo-picker">
         <span>{imageUrl ? 'Fotoğrafı değiştir' : 'Fotoğraf seç'}</span>
-        <input aria-label="Profil fotoğrafı seç" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={upload} />
+        <input aria-label="Profil fotoğrafı seç" type="file" accept={IMAGE_TYPES} disabled={busy} onChange={upload} />
       </label>
       {imageUrl && <button className="member-dash-print" type="button" disabled={busy} onClick={remove}>Fotoğrafı kaldır</button>}
       {message && <p role="status">{message}</p>}

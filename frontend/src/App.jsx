@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Outlet, useLocation } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import ApplicationModal from './components/ApplicationModal';
@@ -104,21 +104,37 @@ export default function App() {
     setEventModalOpen(true);
   };
 
+  const siteLayout = (
+    <>
+      <Header
+        committees={committees}
+        onOpenApply={() => handleOpenApply('CS')}
+        currentTheme={theme}
+        onToggleTheme={toggleTheme}
+      />
+      <Outlet />
+      <Footer onOpenApply={() => handleOpenApply('CS')} />
+      <ApplicationModal
+        isOpen={applyModalOpen}
+        onClose={() => setApplyModalOpen(false)}
+        committees={committees}
+        defaultCommittee={applyDefaultCommittee}
+      />
+      <EventRegistrationModal
+        isOpen={eventModalOpen}
+        onClose={() => setEventModalOpen(false)}
+        event={selectedEvent}
+      />
+    </>
+  );
+
   return (
     <MemberSessionProvider>
-    <BrowserRouter>
-      <ScrollToTop />
-      <div className="app-layout">
-        {/* Persistent Top Navigation Bar */}
-        <Header 
-          committees={committees}
-          onOpenApply={() => handleOpenApply('CS')}
-          currentTheme={theme}
-          onToggleTheme={toggleTheme}
-        />
-
-        {/* Application Page Routes */}
-        <Routes>
+      <BrowserRouter>
+        <ScrollToTop />
+        <div className="app-layout">
+          <Routes>
+          <Route element={siteLayout}>
           {/* 1. Anasayfa */}
           <Route 
             path="/" 
@@ -174,19 +190,6 @@ export default function App() {
             }
           />
 
-          {/* 5. Üye Portalı: Giriş / Kayıt */}
-          <Route path="/uye-giris" element={<MemberAuthPage />} />
-
-          {/* 6. Üye Paneli (Dijital Kart) */}
-          <Route path="/uye-panelim" element={<MemberDashboardPage committees={committees} />} />
-
-          {/* 7. Üyelik Kartı Doğrulama (QR - herkese açık) */}
-          <Route path="/dogrula/:token" element={<VerifyPage />} />
-          <Route path="/e-posta-dogrula" element={<VerifyEmailPage />} />
-          <Route path="/sifremi-unuttum" element={<PasswordRecoveryPage key="request" />} />
-          <Route path="/sifre-yenile" element={<PasswordRecoveryPage key="reset" renew />} />
-
-          {/* 8. KVKK Aydınlatma Metni */}
           <Route path="/kvkk" element={<KvkkPage />} />
 
           {/* Fallback route */}
@@ -202,29 +205,16 @@ export default function App() {
               />
             } 
           />
-        </Routes>
-
-        {/* Persistent Footer with IEEE / TOGÜ Standards */}
-        <Footer 
-          onOpenApply={() => handleOpenApply('CS')}
-        />
-
-        {/* Application Modal (Aramıza Katıl) */}
-        <ApplicationModal 
-          isOpen={applyModalOpen}
-          onClose={() => setApplyModalOpen(false)}
-          committees={committees}
-          defaultCommittee={applyDefaultCommittee}
-        />
-
-        {/* Event Registration Modal (Etkinliğe Kaydol) */}
-        <EventRegistrationModal
-          isOpen={eventModalOpen}
-          onClose={() => setEventModalOpen(false)}
-          event={selectedEvent}
-        />
-      </div>
-    </BrowserRouter>
+          </Route>
+          <Route path="/uye-giris" element={<MemberAuthPage />} />
+          <Route path="/uye-panelim" element={<MemberDashboardPage committees={committees} />} />
+          <Route path="/dogrula/:token" element={<VerifyPage />} />
+          <Route path="/e-posta-dogrula" element={<VerifyEmailPage />} />
+          <Route path="/sifremi-unuttum" element={<PasswordRecoveryPage key="request" />} />
+          <Route path="/sifre-yenile" element={<PasswordRecoveryPage key="reset" renew />} />
+          </Routes>
+        </div>
+      </BrowserRouter>
     </MemberSessionProvider>
   );
 }

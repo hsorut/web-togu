@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { MailCheck } from 'lucide-react';
-import { verifyMemberEmailApi } from '../services/api';
+import { memberLogout, verifyMemberEmailApi } from '../services/api';
 import { useMemberSession } from '../MemberSession';
 
 export default function VerifyEmailPage() {
@@ -11,17 +11,33 @@ export default function VerifyEmailPage() {
   const token = hash.slice(1);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
+  const [logoutError, setLogoutError] = useState('');
   const valid = /^[0-9a-f]{64}$/.test(token);
 
   async function verify() {
     setBusy(true);
     const response = await verifyMemberEmailApi(token);
     setResult(response);
+    if (response.success) {
+      if (response.data.session === 'same') {
+        await refresh();
+        navigate('/uye-panelim', { replace: true });
+      } else {
+        navigate('/e-posta-dogrula', { replace: true });
+      }
+    }
     setBusy(false);
+  }
+
+  async function switchAccount() {
+    setBusy(true);
+    setLogoutError('');
+    const response = await memberLogout();
     if (response.success) {
       await refresh();
-      navigate('/e-posta-dogrula', { replace: true });
-    }
+      navigate('/uye-giris', { replace: true });
+    } else setLogoutError(response.message);
+    setBusy(false);
   }
 
   return (
@@ -37,7 +53,19 @@ export default function VerifyEmailPage() {
         {valid && !result?.success && (
           <button type="button" className="mf-submit" onClick={verify} disabled={busy}>{busy ? 'Doğrulanıyor…' : 'E-postayı doğrula'}</button>
         )}
-        <Link className="member-dash-print member-email-panel-link" to="/uye-panelim">Üye paneline git</Link>
+        {result?.success && result.data.session === 'different' ? (
+          <>
+            <p role="status">Bu tarayıcıda başka bir üye hesabı açık. Kartını görmek için doğruladığın hesapla giriş yap.</p>
+            <button type="button" className="member-dash-print member-email-panel-link" disabled={busy} onClick={switchAccount}>
+              Çıkış yap ve hesap değiştir
+            </button>
+            {logoutError && <p role="alert" className="member-auth-msg error">{logoutError}</p>}
+          </>
+        ) : result?.success && result.data.session === 'signed_out' ? (
+          <Link className="member-dash-print member-email-panel-link" to="/uye-giris">Kartını görmek için giriş yap</Link>
+        ) : !result?.success && (
+          <Link className="member-dash-print member-email-panel-link" to="/uye-panelim">Üye paneline git</Link>
+        )}
       </div>
     </div>
   );

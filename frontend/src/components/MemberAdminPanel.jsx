@@ -6,6 +6,7 @@ import {
 } from '../services/api';
 
 const TITLES = ['Üye', 'Koordinatör', 'Başkan', 'Başkan Yardımcısı', 'Danışman', 'Genel Sekreter', 'Sayman'];
+const MAX_VISIBLE = 100;
 const STATUS = { all: 'Tümü', beklemede: 'Doğrulama bekleyen', aktif: 'Aktif', reddedildi: 'Reddedildi', pasif: 'Pasif' };
 const PERMISSIONS = {
   assign_positions: 'İdari Kurul görevi ata',
@@ -27,6 +28,7 @@ export default function MemberAdminPanel({ onClose, committees, access }) {
   const [draft, setDraft] = useState(null);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [search, setSearch] = useState('');
   const canAssign = access.permissions.includes('assign_positions');
   const canReview = access.permissions.includes('review_members');
   const president = access.is_president;
@@ -82,6 +84,15 @@ export default function MemberAdminPanel({ onClose, committees, access }) {
     }));
   }
 
+  // With a couple of thousand members the list is searched by name, e-mail or card number and only the first
+  // matches are drawn, so the dialog stays responsive on phones.
+  const needle = search.trim().toLocaleLowerCase('tr-TR');
+  const matches = members && needle
+    ? members.filter(member => [member.full_name, member.email, member.membership_no]
+      .some(value => value?.toLocaleLowerCase('tr-TR').includes(needle)))
+    : members;
+  const visible = matches ? matches.slice(0, MAX_VISIBLE) : null;
+
   return (
     <div className="ma-overlay" onClick={onClose}>
       <div className="ma-modal" role="dialog" aria-modal="true" aria-labelledby="member-management-heading"
@@ -100,6 +111,19 @@ export default function MemberAdminPanel({ onClose, committees, access }) {
           ))}
           {president && <button type="button" onClick={openAudit} className={audit ? 'active' : ''}>İşlem geçmişi</button>}
         </div>
+        {!audit && (
+          <div className="ma-search">
+            <input type="search" className="ma-input" aria-label="Üye ara" placeholder="Ad, e-posta veya üyelik no ile ara"
+              value={search} onChange={event => setSearch(event.target.value)} />
+            {matches && (
+              <p className="ma-email" role="status">
+                {matches.length > MAX_VISIBLE
+                  ? `${matches.length} kayıt bulundu, ilk ${MAX_VISIBLE} gösteriliyor. Aramayı daraltın.`
+                  : `${matches.length} kayıt`}
+              </p>
+            )}
+          </div>
+        )}
         <div className="ma-body">
           {audit ? (
             audit.length ? audit.map(event => (
@@ -111,8 +135,8 @@ export default function MemberAdminPanel({ onClose, committees, access }) {
                 <span className="ma-email">{new Date(event.created_at).toLocaleString('tr-TR')}</span>
               </div>
             )) : <p className="ma-empty">Henüz işlem kaydı yok.</p>
-          ) : members === null ? <p className="ma-empty">Yükleniyor…</p> : members.length === 0 ?
-            <p className="ma-empty">Kayıt bulunamadı.</p> : members.map(member => {
+          ) : visible === null ? <p className="ma-empty">Yükleniyor…</p> : visible.length === 0 ?
+            <p className="ma-empty">Kayıt bulunamadı.</p> : visible.map(member => {
               const active = member.status === 'aktif' && member.not_expired;
               return (
                 <div className="ma-row" key={member.id}>

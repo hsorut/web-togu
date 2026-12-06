@@ -10,7 +10,8 @@ const connectionString = process.env.DATABASE_URL ||
   (process.env.PGHOST ? undefined : 'postgresql://ieee_user:ieee_pass@localhost:5432/ieee_togu_db');
 const poolConfig = {
   connectionString,
-  max: 20,
+  // One app instance needs few connections: queries are short and password hashing happens outside the pool.
+  max: Number(process.env.PG_POOL_MAX) || 10,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 5000,
 };
@@ -252,6 +253,30 @@ export async function initializeDatabase() {
       image BYTEA NOT NULL CHECK(octet_length(image) <= 163840),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
+
+    CREATE TABLE IF NOT EXISTS member_benefits (
+      id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      business_name VARCHAR(120) NOT NULL CHECK (length(btrim(business_name)) > 0),
+      description VARCHAR(400) NOT NULL CHECK (length(btrim(description)) > 0),
+      offer VARCHAR(240) NOT NULL CHECK (length(btrim(offer)) > 0),
+      terms VARCHAR(500),
+      published BOOLEAN NOT NULL DEFAULT FALSE,
+      logo BYTEA CHECK (octet_length(logo) <= 229376),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      CONSTRAINT member_benefits_published_logo CHECK (NOT published OR logo IS NOT NULL)
+    );
+    ALTER TABLE member_benefits ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP;
+
+    -- Site images uploaded from the admin panel live in PostgreSQL, so the app needs no persistent volume
+    -- and every image is part of the database backup.
+    CREATE TABLE IF NOT EXISTS site_images (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      mime_type VARCHAR(20) NOT NULL CHECK (mime_type IN ('image/jpeg', 'image/png', 'image/webp')),
+      data BYTEA NOT NULL CHECK (octet_length(data) <= 5242880),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE INDEX IF NOT EXISTS members_email_lower ON members (LOWER(email));
   `;
 
   try {

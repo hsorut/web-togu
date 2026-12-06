@@ -1,4 +1,5 @@
 import express from 'express';
+import compression from 'compression';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import path from 'path';
@@ -22,12 +23,15 @@ if (process.env.NODE_ENV === 'production') {
 }
 
 const app = express();
-if (process.env.TRUST_PROXY) app.set('trust proxy', process.env.TRUST_PROXY);
+// Number of proxy hops ("1" behind a single ingress such as Northflank) or a list of trusted addresses.
+const trustProxy = process.env.TRUST_PROXY?.trim();
+if (trustProxy) app.set('trust proxy', /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy);
 
 // Security and utility middlewares
 app.use(helmet({
   contentSecurityPolicy: false, // Allow assets and media
 }));
+app.use(compression());
 
 app.use('/api', (req, res, next) => {
   const origin = req.get('origin');
@@ -38,8 +42,10 @@ app.use('/api', (req, res, next) => {
   return next();
 });
 
-app.use(express.json({ limit: '25mb' }));
-app.use(express.urlencoded({ extended: true, limit: '25mb' }));
+// Image uploads carry a base64 file of up to 5 MB; every other request body is small.
+app.use('/api/upload', express.json({ limit: '8mb' }));
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 if (process.env.NODE_ENV !== 'test') {
   app.use(morgan('dev', { skip: req => /^\/(api\/verify\/|dogrula\/)/.test(req.path) }));
@@ -47,6 +53,7 @@ if (process.env.NODE_ENV !== 'test') {
 
 // 1. Mount API routes
 app.use('/api', apiRoutes);
+app.use('/api', (req, res) => res.status(404).json({ success: false, message: 'İstenen kaynak bulunamadı.' }));
 
 // Static uploads directory serving
 const uploadsDir = path.resolve(__dirname, '../public/uploads');
@@ -75,13 +82,21 @@ for (const p of publicPaths) {
 
 if (activePublicPath) {
   console.log(`[STATIC ASSETS] Serving frontend from: ${activePublicPath}`);
-  app.use(express.static(activePublicPath));
+  // Vite puts a content hash in every file name under /assets, so browsers may keep them for a year.
+  // index.html must always be revalidated so a new deploy reaches visitors immediately.
+  app.use(express.static(activePublicPath, {
+    setHeaders(res, filePath) {
+      res.set('Cache-Control', filePath.includes(`${path.sep}assets${path.sep}`)
+        ? 'public, max-age=31536000, immutable' : 'no-cache');
+    },
+  }));
 
   // Any non-API route falls back to SPA index.html
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) {
       return next();
     }
+    res.set('Cache-Control', 'no-cache');
     res.sendFile(path.join(activePublicPath, 'index.html'));
   });
 } else {

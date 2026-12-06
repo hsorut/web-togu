@@ -6,6 +6,7 @@ import { memberAccess, setMemberSession } from '../middlewares/memberAuth.js';
 import { activateMember } from './memberAdminController.js';
 import { hashEmailToken, issueEmailToken, sendMemberVerification, sendPasswordResetEmail } from '../services/memberEmail.js';
 import { memberPhotoUrl } from './memberPhotoController.js';
+import { clearLoginFailures, loginRetryAfter, recordLoginFailure } from '../services/loginThrottle.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TEXT_LIMITS = { phone: 30, student_no: 50, department: 120, class_year: 20 };
@@ -104,9 +105,11 @@ export async function verifyMemberEmail(req, res) {
       if (!used.rowCount) return false;
       await client.query('UPDATE members SET email_verified_at = CURRENT_TIMESTAMP WHERE id = $1', [member.id]);
       await activateMember(client, member, null);
-      return true;
+      return member.id;
     });
-    return verified ? res.json({ success: true }) : res.status(400).json(invalid);
+    if (!verified) return res.status(400).json(invalid);
+    const session = req.member ? (req.member.id === verified ? 'same' : 'different') : 'signed_out';
+    return res.json({ success: true, data: { session } });
   } catch (err) {
     console.error('[verifyMemberEmail]', err.code);
     return res.status(500).json({ success: false, message: 'E-posta doğrulanamadı. Lütfen tekrar deneyiniz.' });
@@ -144,13 +147,22 @@ export async function loginMember(req, res) {
       !password || Buffer.byteLength(password) > 256) {
     return res.status(400).json({ success: false, message: 'E-posta ve şifre giriniz.' });
   }
+  const retryAfter = loginRetryAfter(email);
+  if (retryAfter) {
+    res.set('Retry-After', String(retryAfter));
+    return res.status(429).json({
+      success: false, message: 'Bu hesap için çok fazla hatalı deneme yapıldı. 15 dakika sonra tekrar dene veya şifreni yenile.'
+    });
+  }
   try {
     const { rows: [member] } = await query(
       'SELECT id, password_hash, session_version FROM members WHERE LOWER(email) = LOWER($1)', [email.trim()]
     );
     if (!member || !await bcrypt.compare(password, member.password_hash)) {
+      recordLoginFailure(email);
       return res.status(401).json({ success: false, message: 'E-posta veya şifre hatalı.' });
     }
+    clearLoginFailures(email);
     setMemberSession(res, member.id, member.session_version);
     return res.json({ success: true });
   } catch (err) {
@@ -205,26 +217,28 @@ export async function resetMemberPassword(req, res) {
 
   try {
     const hash = hashEmailToken(token);
+    const passwordHash = await bcrypt.hash(password, 10);
     const reset = await withTransaction(async (client) => {
       const { rows: [entry] } = await client.query(
         'SELECT member_id FROM member_password_resets WHERE token_hash = $1 AND expires_at > clock_timestamp()', [hash]
       );
       if (!entry) return false;
-      const member = await client.query('SELECT id FROM members WHERE id = $1 FOR UPDATE', [entry.member_id]);
-      if (!member.rowCount) return false;
+      const { rows: [member] } = await client.query('SELECT id, email FROM members WHERE id = $1 FOR UPDATE', [entry.member_id]);
+      if (!member) return false;
       const consumed = await client.query(
         'DELETE FROM member_password_resets WHERE member_id = $1 AND token_hash = $2 AND expires_at > clock_timestamp()',
         [entry.member_id, hash]
       );
       if (!consumed.rowCount) return false;
-      const passwordHash = await bcrypt.hash(password, 10);
       await client.query(
         'UPDATE members SET password_hash = $1, session_version = session_version + 1 WHERE id = $2',
         [passwordHash, entry.member_id]
       );
-      return true;
+      return member.email;
     });
-    return reset ? res.json({ success: true }) : res.status(400).json(invalid);
+    if (!reset) return res.status(400).json(invalid);
+    clearLoginFailures(reset);
+    return res.json({ success: true });
   } catch (err) {
     console.error('[resetMemberPassword]', err.code);
     return res.status(500).json({ success: false, message: 'Şifre yenilenemedi. Lütfen tekrar deneyiniz.' });

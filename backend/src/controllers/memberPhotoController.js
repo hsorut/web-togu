@@ -1,24 +1,5 @@
-import { PNG } from 'pngjs';
 import { query, withTransaction } from '../config/db.js';
-
-const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-const PHOTO_LIMIT = 160 * 1024;
-const MAX_DIMENSION = 192;
-
-function normalizePhoto(input) {
-  if (!Buffer.isBuffer(input) || input.length < 33 || input.length > PHOTO_LIMIT ||
-      !input.subarray(0, 8).equals(PNG_SIGNATURE) || input.toString('ascii', 12, 16) !== 'IHDR') return null;
-  const width = input.readUInt32BE(16);
-  const height = input.readUInt32BE(20);
-  if (width < 1 || height < 1 || width > MAX_DIMENSION || height > MAX_DIMENSION) return null;
-  try {
-    const image = PNG.sync.read(input);
-    const png = PNG.sync.write(image, { colorType: 2 });
-    return png.length <= PHOTO_LIMIT ? png : null;
-  } catch {
-    return null;
-  }
-}
+import { normalizePng } from '../services/normalizePng.js';
 
 export async function getMemberPhoto(req, res, next) {
   try {
@@ -34,7 +15,7 @@ export async function saveMemberPhoto(req, res, next) {
   if (!req.member.email_verified_at) {
     return res.status(403).json({ success: false, message: 'Fotoğraf eklemek için e-postanı doğrula.' });
   }
-  const photo = normalizePhoto(req.body);
+  const photo = normalizePng(req.body, { maxBytes: 160 * 1024, maxDimension: 192, colorType: 2 });
   if (!photo) {
     return res.status(400).json({ success: false, message: 'Fotoğraf işlenemedi. Başka bir fotoğraf seç.' });
   }

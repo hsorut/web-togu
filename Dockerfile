@@ -16,18 +16,21 @@ RUN npm run build
 FROM node:24-alpine
 
 WORKDIR /app
+ENV NODE_ENV=production
+# Unprivileged users cannot bind ports below 1024, so the app listens on 8080.
+ENV PORT=8080
 
 COPY backend/package*.json ./
-RUN npm ci --omit=dev
+RUN npm ci --omit=dev && npm cache clean --force
 
 COPY backend/src ./src
 
 # Copy built frontend from Stage 1 into backend/public
 COPY --from=frontend-builder /app/frontend/dist ./public
 
-EXPOSE 80 5000
+# Run as the image's unprivileged "node" user. Uploaded images live in PostgreSQL, so nothing is written to disk.
+USER node
 
-ENV PORT=80
-ENV NODE_ENV=production
+EXPOSE 8080
 
 CMD ["node", "src/server.js"]

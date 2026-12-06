@@ -108,13 +108,13 @@ export default function MemberAuthPage() {
               <label className="mf-field"><Lock size={16} />
                 <input type="password" aria-label="Şifre" placeholder="Şifre * (en az 10 karakter)" autoComplete="new-password" minLength={10} maxLength={72} required value={reg.password} onChange={(e) => setReg({ ...reg, password: e.target.value })} /></label>
               <label className="mf-field"><Phone size={16} />
-                <input placeholder="Telefon" value={reg.phone} onChange={(e) => setReg({ ...reg, phone: e.target.value })} /></label>
+                <input placeholder="Telefon" autoComplete="tel" maxLength={30} value={reg.phone} onChange={(e) => setReg({ ...reg, phone: e.target.value })} /></label>
               <label className="mf-field"><Hash size={16} />
-                <input placeholder="Öğrenci No" value={reg.student_no} onChange={(e) => setReg({ ...reg, student_no: e.target.value })} /></label>
+                <input placeholder="Öğrenci No" maxLength={50} value={reg.student_no} onChange={(e) => setReg({ ...reg, student_no: e.target.value })} /></label>
               <label className="mf-field"><GraduationCap size={16} />
-                <input placeholder="Bölüm" value={reg.department} onChange={(e) => setReg({ ...reg, department: e.target.value })} /></label>
+                <input placeholder="Bölüm" maxLength={120} value={reg.department} onChange={(e) => setReg({ ...reg, department: e.target.value })} /></label>
               <label className="mf-field"><GraduationCap size={16} />
-                <input placeholder="Sınıf (örn. 2. Sınıf)" value={reg.class_year} onChange={(e) => setReg({ ...reg, class_year: e.target.value })} /></label>
+                <input placeholder="Sınıf (örn. 2. Sınıf)" maxLength={20} value={reg.class_year} onChange={(e) => setReg({ ...reg, class_year: e.target.value })} /></label>
             </div>
 
             <div className="mf-committees">
@@ -139,6 +139,7 @@ export default function MemberAuthPage() {
             <button className="mf-submit" disabled={busy}>{busy ? 'Gönderiliyor…' : 'Üyelik Başvurusu Gönder'}</button>
           </form>
         )}
+        <Link className="member-recovery-link member-auth-home" to="/">Ana siteye dön</Link>
       </div>
     </div>
   );
